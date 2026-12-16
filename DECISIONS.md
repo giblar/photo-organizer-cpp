@@ -58,3 +58,31 @@ Status: Accepted
 Context: User's photos are irreplaceable.
 Decision: Source folder opened read-only. All writes to app data dir.
 Consequences: No risk of data loss. Hard constraint, never violated.
+
+## D-009: Use Qt6::Sql (QSQLITE) for SQLite access
+Date: 2026-12-16
+Status: Accepted
+Context: System `libsqlite3-dev` pkg-config is not installed by default on minimal Linux setups, whereas `Qt6::Sql` with `libqsqlite.so` is bundled with Qt 6 and works identically on Linux and Windows.
+Decision: Use `Qt6::Sql` (`QSQLITE` driver) with WAL journal mode and per-thread named connections.
+Consequences: Zero extra C dependency to build/link on Linux or Windows; clean Qt types (`QByteArray` for 2048-byte embedding BLOBs).
+
+## D-010: Use QFileDialog via Qt6::Widgets for native folder picker
+Date: 2026-12-16
+Status: Accepted
+Context: `qml6-module-qtquick-dialogs` is not installed in the base Qt 6.4 package list in PRD 11.5, while `Qt6::Widgets` (`QFileDialog`) is part of `qt6-base-dev` and provides native GTK/KDE/Windows dialogs.
+Decision: Use `QApplication` and `QFileDialog::getExistingDirectory()` invoked from `AppController`.
+Consequences: Reliable native folder picker without extra QML dialog module dependencies.
+
+## D-011: O(N)-memory on-the-fly cosine DBSCAN
+Date: 2026-12-16
+Status: Accepted
+Context: Materializing an N x N float32 similarity matrix for >50k faces consumes >10 GB RAM (edge case E-05).
+Decision: Compute L2-normalized dot products row-by-row on demand during DBSCAN region queries.
+Consequences: Memory usage stays O(N) (~2 KB per face) even at 100k+ faces; inner 512-float dot product auto-vectorizes cleanly with `-O2`.
+
+## D-012: Extend photos table with face_scanned, missing, and preview_unavailable flags
+Date: 2026-12-16
+Status: Accepted
+Context: Two-stage indexing (D-006) needs to distinguish photos scanned in Stage 1 from those processed in Stage 2, and edge cases E-01/E-02 require tracking missing files and unavailable RAF previews.
+Decision: Add `face_scanned BOOLEAN DEFAULT 0`, `missing BOOLEAN DEFAULT 0`, and `preview_unavailable BOOLEAN DEFAULT 0` columns to `photos`, plus a `meta` key-value table and indexes in Schema Version 2.
+Consequences: Crash-safe resume between Stage 1 and Stage 2, fast queries, and clear UI states for missing/unreadable files.
